@@ -23,6 +23,19 @@ Pull these out of the request, the app link, or the pasted covers. Ask only for 
 
 If the input is an App Store or Google Play link, read the store page only to infer the niche, language and type. Never use the app's own backend as a source.
 
+## 1b. Default sources: start here, don't stop early
+
+For metadata, always try these first, before searching the web. Each one has a public API with published terms, so it **counts as approved for metadata** once step 2 confirms it responds. Don't ask for per-field or per-record license proof beyond its published terms.
+
+| Niche | Default metadata source | How to filter |
+|---|---|---|
+| Korean, Japanese, Chinese, Thai or Turkish dramas, any TV show | TVmaze (CC BY-SA 4.0, no key) | `GET https://api.tvmaze.com/search/shows?q=<term>` or page `/shows?page=N`, then keep shows where `network.country.code` or `webChannel.country.code` is `KR`, `JP`, `CN`, `TH` or `TR` |
+| Anime | Kitsu API (no key), Jikan | Kitsu `/api/edge/anime?filter[text]=` or sort by `-userCount` |
+| Movies | Wikidata SPARQL (CC0), TMDB if a key is set | Wikidata: films by country, genre and year |
+| Arabic titles and descriptions | Wikidata labels in `ar`, TVmaze plus Wikipedia (ar) | Join on the title or the Wikidata ID |
+
+A run **must not end with "no source found"** while a default source covers the niche. If a default source fails step 2, say exactly which check failed.
+
 ## 2. Search in the audience's language
 
 Search the web the way a viewer in that market would, **in their language**, aimed at free platforms that are legal. Run 5 to 10 queries per request, using the title list or the niche:

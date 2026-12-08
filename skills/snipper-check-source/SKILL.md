@@ -16,6 +16,16 @@ only: at most 10 requests per source, about 1 per second.
 3. **Official API first.** If the site has a documented API, use it and skip HTML pages.
 4. **Auth.** Note whether a key is needed (`TMDB_API_KEY`, `WATCHMODE_API_KEY`…). Keys go in environment variables, never in the script or the output files.
 
+## 1b. When metadata passes
+
+A metadata source **passes** when all of these are true:
+- it has public docs or terms,
+- the license or terms allow reuse (with attribution if required),
+- robots.txt or the API terms allow the endpoints you need,
+- it answers without a challenge.
+
+Record the attribution in `ATTRIBUTION.txt`. Don't block a source because its terms don't list every field (covers, descriptions) one by one. Terms that cover the API's data cover the fields it returns. For TMDB, mark `pass` with the note "key required; commercial use needs TMDB's commercial terms" when no key is set, and continue with the next source.
+
 ## 2. Protection checks: detect, never bypass
 
 Make one plain request with an honest User-Agent, like `GIBY-Snipper/1.0 (+contact URL)`. Then read the result:
