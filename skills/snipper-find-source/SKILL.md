@@ -5,6 +5,8 @@ description: Step 1 of a Snipper run. Turns a content request, app link, keyword
 
 # Snipper: find the source
 
+> **The goal is not to work out the reference app's own data source.** An App Store or approved-niche app (such as HiTV) only defines the target catalog: niche, language and layout. Never require evidence that a candidate is "the app's source". Every report must end with at least one **collection option** whenever a default source answers. For TV, drama and anime niches, that option is TVmaze (or Kitsu for anime), even if its coverage of the niche is uneven. Note how many titles it returned, and put sources that need a key (TMDB) or manual downloads (KOFA) under `manual_options`. Never let them replace the option.
+
 > **Do this first, before any web search.** For any drama, series or TV niche, actually call TVmaze. These endpoints are public, unauthenticated HTTPS GETs:
 > 1. `curl -s "https://api.tvmaze.com/schedule/web?date=$(date +%F)&country=KR"` and `curl -s "https://api.tvmaze.com/schedule?country=KR&date=$(date +%F)"`. Use the niche's country code. A regional niche like "Asian drama" means running every code in it (`KR`, `CN`, `JP`, `TW`, `TH`), and a niche picked from the approved list with no keywords works the same way. Try earlier dates until you have enough `type: "Scripted"` shows.
 > 2. `curl -s "https://api.tvmaze.com/shows/<id>?embed[]=episodes&embed[]=cast"` for one of those shows.
