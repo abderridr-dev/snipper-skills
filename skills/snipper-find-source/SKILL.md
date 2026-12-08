@@ -1,0 +1,88 @@
+---
+name: snipper-find-source
+description: Step 1 of a Snipper run. Turns a content request (niche, app link, keywords, covers) into a ranked shortlist of websites and APIs to build the catalog from.
+---
+
+# Snipper: find the source
+
+Use this first, every time Snipper is asked to research a catalog. The output feeds
+`snipper-check-source` (step 2) and then `snipper-build-catalog` (step 3).
+
+## 1. Read the request
+
+Pull these out of the request, the app link, or the pasted covers. Ask only for what is missing and blocking:
+
+| Field | Example |
+|---|---|
+| `content_type` | `movie` or `show` (anime and dramas count as `show`) |
+| `niche` | Korean dramas, Turkish series, anime, classic films, documentaries |
+| `language` / `region` | ar, en, pt-BR / MA, US, BR |
+| `category_name` | The name the app shows, e.g. "Asian series" |
+| `count` | How many titles (default 100) |
+| `needs_video` | Do the units need playable `servers`, or is metadata plus trailer enough? |
+
+If the input is an App Store or Google Play link, read the store page only to infer the niche, language and type. Never use the app's own backend as a source.
+
+## 2. Search in the audience's language
+
+Search the web the way a viewer in that market would, **in their language**, aimed at free platforms that are legal. Run 5 to 10 queries per request, using the title list or the niche:
+
+| Market | Example queries |
+|---|---|
+| Arabic | `مسلسلات تركية مترجمة القناة الرسمية يوتيوب`, `مشاهدة [اسم المسلسل] مجانا شاهد`, `أفلام مجانية قانونية` |
+| Portuguese (BR) | `assistir [título] grátis oficial`, `animes dublados grátis Pluto TV`, `canal oficial anime YouTube` |
+| Indonesian | `nonton [judul] gratis resmi`, `drama korea gratis Vidio`, `film gratis legal` |
+| English | `watch [title] free official`, `[title] Tubi`, `[title] full episode official channel` |
+| Turkish / Korean / Spanish… | The same pattern: "watch free" + "official", or the platform name |
+
+Add the names of free, ad-supported platforms for that region to the queries. Examples include YouTube official channels, Tubi, Pluto TV, Plex, Rakuten Viki, Shahid (free tier), Vidio (free tier), Kanopy and broadcaster catch-up sites (TRT, MBC, KBS World, Globoplay). Also do metadata searches, like `[niche] list wiki`, `MyDramaList [niche]`, `elCinema` and `AsianWiki`.
+
+## 3. Open each site and score it
+
+Visit the top results and fill in this sheet for each site:
+
+| Check | What to look for |
+|---|---|
+| Right content | Covers the requested niche and has enough titles (aim for at least the requested `count`) |
+| Same language | Titles, descriptions, and the subtitles or dubbing match `language` |
+| Complete data | Covers, descriptions, genres, year, and a full episode list for shows |
+| Player works | Open 2 titles and play the first and last episode. Note the player type (YouTube embed, HLS, platform player) |
+| Rights holder | The site is the rights holder, a licensed platform, or an official channel. Check the About or legal page and the channel's verified badge |
+| Structure | Clean URLs, a listing that pages, IDs in the URL, a JSON API if there is one |
+
+Score each check from 0 to 2, then rank the sites by total score. A site that fails **Rights holder** is listed under `rejected` with the reason, whatever its other scores. That covers free-movie and anime sites that host copies they don't own, and file hosts like streamtape, doodstream, updown or filemoon. Their links never go in `servers`. A site like that may still be used for metadata only, if it allows access.
+
+If no legal site has a player for the niche, say so in the report. Then propose metadata plus official trailers or watch-provider links instead.
+
+## 4. Output
+
+Write `source_shortlist.json` and stop:
+
+```json
+{
+  "request": {"content_type": "show", "niche": "Korean dramas", "language": "en", "category_name": "Korean dramas", "count": 100, "needs_video": false},
+  "candidates": [
+    {
+      "rank": 1,
+      "name": "TVmaze",
+      "base_url": "https://api.tvmaze.com",
+      "role": "metadata",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Data from TVmaze (https://www.tvmaze.com), CC BY-SA 4.0",
+      "why": "Has full episode lists and covers for Korean dramas, with no key needed"
+    },
+    {
+      "rank": 2,
+      "name": "YouTube official channels",
+      "role": "servers",
+      "license": "Embed per YouTube terms",
+      "why": "Official trailers for each title"
+    }
+  ],
+  "rejected": [
+    {"name": "example-free-site.tv", "reason": "Hosts unlicensed copies"}
+  ]
+}
+```
+
+Include for each candidate the queries that found it, and its score sheet (`scores`). Next: run `snipper-check-source` on every candidate.
