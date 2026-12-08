@@ -34,6 +34,26 @@ For metadata, always try these first, before searching the web. Each one has a p
 | Movies | Wikidata SPARQL (CC0), TMDB if a key is set | Wikidata: films by country, genre and year |
 | Arabic titles and descriptions | Wikidata labels in `ar`, TVmaze plus Wikipedia (ar) | Join on the title or the Wikidata ID |
 
+A source that covers more than the niche, like a general TV index, is **not** a reason to reject it. Filter it down to the niche.
+
+### Ready recipe: Korean (or any country's) dramas from TVmaze
+
+This mapping is already worked out, so mark it as the validated collection option and pass it to step 3:
+
+1. **Collect show IDs for the country.** For each of the last 60 days, call:
+   - `GET https://api.tvmaze.com/schedule?country=KR&date=YYYY-MM-DD` (TV networks), and
+   - `GET https://api.tvmaze.com/schedule/web?date=YYYY-MM-DD&country=KR` (streaming).
+
+   Keep `show` (or `_embedded.show`) where `type == "Scripted"`, and remove duplicates by `id`. Change the country code to `JP`, `CN`, `TH`, `TR` or another for other niches. To add older titles, use `GET /search/shows?q=<title>` with a seed list and keep results whose `network.country.code` or `webChannel.country.code` matches.
+2. **Get the details.** `GET https://api.tvmaze.com/shows/{id}?embed[]=episodes&embed[]=cast`
+3. **Map the fields:**
+   - `id` = `"tvmaze-{id}"`, `title` = `name`, `url` = `url`
+   - `cover_url` = `image.original`, `description` = `summary` with the HTML stripped
+   - `genres` = `genres`, `status` = `status`, `year` = `premiered[:4]`, `cast` = `_embedded.cast[].person.name`
+   - each episode becomes a unit: `title` = `name`, `season` = `"Season {season}"`, `slug` = `"s{season}e{number}"`, `web_url` = `url`, `thumbnail_url` = `image.medium`, or the cover if there is none
+4. **Reuse.** Covers and descriptions come with the API data. Credit them in `ATTRIBUTION.txt` as "Data and images from TVmaze (https://www.tvmaze.com), CC BY-SA 4.0", and link each title's `url` back to TVmaze. Propose them for reuse.
+5. **Rate limit.** TVmaze allows at least 20 calls every 10 seconds. Use `--delay 0.6`.
+
 A run **must not end with "no source found"** while a default source covers the niche. If a default source fails step 2, say exactly which check failed.
 
 ## 2. Search in the audience's language
