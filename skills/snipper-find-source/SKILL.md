@@ -5,14 +5,9 @@ description: Step 1 of a Snipper run. Turns a content request, app link, keyword
 
 # Snipper: find the source
 
-> **The goal is not to work out the reference app's own data source.** An App Store or approved-niche app (such as HiTV) only defines the target catalog: niche, language and layout. Never require evidence that a candidate is "the app's source". Every report must end with at least one **collection option** whenever a default source answers. For TV, drama and anime niches, that option is TVmaze (or Kitsu for anime), even if its coverage of the niche is uneven. Note how many titles it returned, and put sources that need a key (TMDB) or manual downloads (KOFA) under `manual_options`. Never let them replace the option.
+> **The reference app defines the target, not the source to prove.** An App Store link, approved niche or supplied screenshot defines the niche, language and layout. Do not require evidence that a candidate is the app's own backend. Before broad web search, inspect supplied reference websites: request the homepage, one category/listing page, one title detail page and one episode/season page when publicly available. Record observed URL patterns, fields, language, layout and access result. This verifies catalog shape only; it does not verify ownership of films, series or streams.
 
-> **Do this first, before any web search.** For any drama, series or TV niche, actually call TVmaze. These endpoints are public, unauthenticated HTTPS GETs:
-> 1. `curl -s "https://api.tvmaze.com/schedule/web?date=$(date +%F)&country=KR"` and `curl -s "https://api.tvmaze.com/schedule?country=KR&date=$(date +%F)"`. Use the niche's country code. A regional niche like "Asian drama" means running every code in it (`KR`, `CN`, `JP`, `TW`, `TH`), and a niche picked from the approved list with no keywords works the same way. Try earlier dates until you have enough `type: "Scripted"` shows.
-> 2. `curl -s "https://api.tvmaze.com/shows/<id>?embed[]=episodes&embed[]=cast"` for one of those shows.
-> 3. Put the **observed** field names and one sample value for each (`name`, `image.original`, `summary`, `genres`, `premiered`, `_embedded.episodes[].season/number/name/url/image`) in the report. That observed response is the verification. TVmaze is CC BY-SA 4.0, and that covers covers and summaries with attribution, so offer it as a **collection option**.
-> 4. Only if these calls fail, say which call failed and with which HTTP status, then go on to other sources.
-
+Every report must end with at least one **collection option** when a candidate passes the source checks. If none passes, say so plainly and list the exact blocking check; never invent an approved source.
 
 Use this first, every time Snipper is asked to research a catalog. The output feeds
 `snipper-check-source` (step 2) and then `snipper-build-catalog` (step 3).
@@ -37,38 +32,17 @@ If the input is an App Store or Google Play link, read the store page only to in
 
 If the user supplies URLs such as `astvdrama.net`, `babdrama.com`, `cimalight.co`, `cimanow.cc`, or `cineby.tech`, record them under `reference_examples` and inspect only their public catalog structure. Do not assume that they own the listed works, and do not place their stream, download, iframe, or file-host links in `servers` unless a rights check verifies authorization. If rights cannot be verified, label the site `reference_only` or `metadata_only`, state why, and continue looking for legal sources with a similar catalog shape.
 
-## 1b. Default sources: start here, don't stop early
+## 1b. Reference-first source discovery
 
-For metadata, always try these first, before searching the web. Each one has a public API with published terms, so it **counts as approved for metadata** once step 2 confirms it responds. Don't ask for per-field or per-record license proof beyond its published terms.
+Start with the user-provided reference URLs, if any. Do not substitute a generic metadata API merely because it is easier to call. Use the reference sites to define the desired source shape.
 
-| Niche | Default metadata source | How to filter |
-|---|---|---|
-| Korean, Japanese, Chinese, Thai or Turkish dramas, any TV show | TVmaze (CC BY-SA 4.0, no key) | `GET https://api.tvmaze.com/search/shows?q=<term>` or page `/shows?page=N`, then keep shows where `network.country.code` or `webChannel.country.code` is `KR`, `JP`, `CN`, `TH` or `TR` |
-| Anime | Kitsu API (no key), Jikan | Kitsu `/api/edge/anime?filter[text]=` or sort by `-userCount` |
-| Movies | Wikidata SPARQL (CC0), TMDB if a key is set | Wikidata: films by country, genre and year |
-| Arabic titles and descriptions | Wikidata labels in `ar`, TVmaze plus Wikipedia (ar) | Join on the title or the Wikidata ID |
+1. Fetch the homepage and one category page. Record whether the site has poster cards, category navigation, search, filters, pagination, newest sections and Arabic/English or RTL/LTR presentation.
+2. Fetch one title page and one season/episode page when available. Record URL templates and observed fields for title, cover, synopsis, genres, year, cast, season, episode, thumbnail and watch-page links.
+3. Add supplied sites as `reference_only` until step 2 verifies terms, robots, protection and rights. Never treat a working player or complete episode list as proof of authorization.
+4. Search for additional sites with the same shape in the audience's language. Prefer rights-holder, licensed, public-domain, official broadcaster or company-owned catalogs.
+5. Pass the observed field map and URL patterns to steps 2 and 3. A source can be used for metadata only when its terms allow reuse; a `reference_only` site is never a build input.
 
-A source that covers more than the niche, like a general TV index, is **not** a reason to reject it. Filter it down to the niche.
-
-### Ready recipe: Korean (or any country's) dramas from TVmaze
-
-This mapping is already worked out, so mark it as the validated collection option and pass it to step 3:
-
-1. **Collect show IDs for the country.** For each of the last 60 days, call:
-   - `GET https://api.tvmaze.com/schedule?country=KR&date=YYYY-MM-DD` (TV networks), and
-   - `GET https://api.tvmaze.com/schedule/web?date=YYYY-MM-DD&country=KR` (streaming).
-
-   Keep `show` (or `_embedded.show`) where `type == "Scripted"`, and remove duplicates by `id`. Change the country code to `JP`, `CN`, `TH`, `TR` or another for other niches. To add older titles, use `GET /search/shows?q=<title>` with a seed list and keep results whose `network.country.code` or `webChannel.country.code` matches.
-2. **Get the details.** `GET https://api.tvmaze.com/shows/{id}?embed[]=episodes&embed[]=cast`
-3. **Map the fields:**
-   - `id` = `"tvmaze-{id}"`, `title` = `name`, `url` = `url`
-   - `cover_url` = `image.original`, `description` = `summary` with the HTML stripped
-   - `genres` = `genres`, `status` = `status`, `year` = `premiered[:4]`, `cast` = `_embedded.cast[].person.name`
-   - each episode becomes a unit: `title` = `name`, `season` = `"Season {season}"`, `slug` = `"s{season}e{number}"`, `web_url` = `url`, `thumbnail_url` = `image.medium`, or the cover if there is none
-4. **Reuse.** Covers and descriptions come with the API data. Credit them in `ATTRIBUTION.txt` as "Data and images from TVmaze (https://www.tvmaze.com), CC BY-SA 4.0", and link each title's `url` back to TVmaze. Propose them for reuse.
-5. **Rate limit.** TVmaze allows at least 20 calls every 10 seconds. Use `--delay 0.6`.
-
-A run **must not end with "no source found"** while a default source covers the niche. If a default source fails step 2, say exactly which check failed.
+The run must report the reference inspection result and cannot claim a source is approved solely because it resembles the supplied sites.
 
 ## 2. Search in the audience's language
 
@@ -82,7 +56,7 @@ Search the web the way a viewer in that market would, **in their language**, aim
 | English | `watch [title] free official`, `[title] Tubi`, `[title] full episode official channel` |
 | Turkish / Korean / Spanish… | The same pattern: "watch free" + "official", or the platform name |
 
-Add the names of free, ad-supported platforms for that region to the queries. Examples include YouTube official channels, Tubi, Pluto TV, Plex, Rakuten Viki, Shahid (free tier), Vidio (free tier), Kanopy and broadcaster catch-up sites (TRT, MBC, KBS World, Globoplay). Also do metadata searches, like `[niche] list wiki`, `MyDramaList [niche]`, `elCinema` and `AsianWiki`.
+Add regional catalog terms and rights-holder terms to the queries, such as `official`, `licensed`, `broadcaster`, `free with ads`, `watch page`, `category`, `episodes`, `مترجم`, and `مسلسلات`. Search for metadata and catalog structure, like `[niche] category episodes`, `[niche] list`, and official broadcaster catalogs. Do not use a site's search ranking, player, or downloadable file as evidence that it is licensed.
 
 ## 3. Open each site and score it
 
@@ -129,14 +103,14 @@ Write `source_shortlist.json` and stop:
   "candidates": [
     {
       "rank": 1,
-      "name": "TVmaze",
-      "base_url": "https://api.tvmaze.com",
-      "role": "metadata",
-      "license": "CC BY-SA 4.0",
-      "attribution": "Data from TVmaze (https://www.tvmaze.com), CC BY-SA 4.0",
-      "why": "Has full episode lists and covers for Korean dramas, with no key needed",
-      "usage": "metadata",
-      "reference_match": {"language": 1, "discovery": 1, "visual_catalog": 1, "detail_model": 2, "episode_model": 2, "notes": "Strong structured metadata; a separate frontend can reproduce the requested catalog shape."}
+      "name": "Reference-style regional catalog",
+      "base_url": "https://example.com",
+      "role": "reference_only",
+      "license": "unverified",
+      "attribution": "",
+      "why": "Has the requested category pages, poster cards, title pages and episode navigation",
+      "usage": "structural_reference",
+      "reference_match": {"language": 2, "discovery": 2, "visual_catalog": 2, "detail_model": 2, "episode_model": 2, "notes": "Use for information architecture only until rights, terms and automated access are verified."}
     },
     {
       "rank": 2,

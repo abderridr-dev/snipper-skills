@@ -24,7 +24,7 @@ A metadata source **passes** when all of these are true:
 - robots.txt or the API terms allow the endpoints you need,
 - it answers without a challenge.
 
-Record the attribution in `ATTRIBUTION.txt`. Don't block a source because its terms don't list every field (covers, descriptions) one by one. Terms that cover the API's data cover the fields it returns. For TMDB, mark `pass` with the note "key required; commercial use needs TMDB's commercial terms" when no key is set, and continue with the next source.
+Record the attribution in `ATTRIBUTION.txt`. Don't block a source because its terms don't list every field (covers, descriptions) one by one when the published terms clearly cover the returned data. If terms are missing or ownership is unclear, use `reference_only` or `blocked`, not `pass`.
 
 ## 2. Protection checks: detect, never bypass
 
@@ -51,7 +51,7 @@ Fetch the first two pages and record how paging works:
 
 | Pattern | How to recognise it | Script setting |
 |---|---|---|
-| Page number | `?page=0`, `?page=1` (TVmaze `/shows?page=N` gives 404 at the end) | `page_param`, `start`, `stop_on: 404 or empty` |
+| Page number | `?page=0`, `?page=1`, `/page/2/` or another observed pattern | `page_param` or `path_template`, `start`, `stop_on: 404 or empty` |
 | Offset/limit | `?offset=20&limit=20` (Kitsu `page[offset]`, `page[limit]`) | `offset_param`, `limit_param`, `max_limit` |
 | Cursor | `next` / `cursor` field in the JSON | `cursor_field` |
 | Link header | `Link: <…>; rel="next"` | `follow_link_header: true` |
@@ -75,24 +75,25 @@ Write `source_report.json`, one entry per candidate:
 
 ```json
 {
-  "name": "TVmaze",
-  "verdict": "pass",
-  "license": "CC BY-SA 4.0",
-  "attribution": "Data from TVmaze (https://www.tvmaze.com), CC BY-SA 4.0",
+  "name": "reference-style regional catalog",
+  "verdict": "reference_only",
+  "license": "unverified",
+  "attribution": "",
   "robots_ok": true,
   "auth": "none",
   "protection": "none",
   "rate_limit": "20 calls / 10 s",
-  "pagination": {"type": "page", "param": "page", "start": 0, "stop_on": "404"},
+  "pagination": {"type": "page", "param": "page", "start": 1, "stop_on": "404 or empty"},
   "endpoints": {
-    "list": "https://api.tvmaze.com/shows?page={page}",
-    "search": "https://api.tvmaze.com/search/shows?q={q}",
-    "detail": "https://api.tvmaze.com/shows/{id}?embed[]=episodes&embed[]=cast"
+    "list": "https://example.com/category/{category}?page={page}",
+    "search": "https://example.com/?s={q}",
+    "detail": "https://example.com/title/{slug}",
+    "episode": "https://example.com/title/{slug}/season/{season}/episode/{episode}"
   },
-  "fields": {"id": "id", "title": "name", "cover_url": "image.original", "description": "summary (strip HTML)", "genres": "genres", "year": "premiered[:4]", "status": "status"},
-  "video_check": "not applicable",
-  "notes": ""
+  "fields": {"id": "observed id or slug", "title": "observed title heading", "cover_url": "observed poster image", "description": "observed synopsis", "genres": "observed genres", "year": "observed year", "episodes": "observed season and episode links"},
+  "video_check": "blocked until rights are verified",
+  "notes": "Structural reference only; do not pass to the builder or copy stream/download links."
 }
 ```
 
-Pass only the `pass` sources to `snipper-build-catalog`. If every candidate is blocked, stop and report that. Don't build a script.
+Pass only `pass` sources to `snipper-build-catalog`. Never pass `reference_only` or `blocked` sources, and never use their player, iframe, download, or file-host URLs as servers. If every candidate is blocked or reference-only, stop and report that; do not build a script.

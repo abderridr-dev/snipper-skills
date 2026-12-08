@@ -5,7 +5,7 @@ description: Step 3 of a Snipper run. Writes a run_*.py script that fetches from
 
 # Snipper: build the catalog script
 
-Input: the `pass` sources from `source_report.json`. Output: one Python script,
+Input: the `pass` sources from `source_report.json` (never `reference_only` or `blocked`). Output: one Python script,
 `run_<category_slug>.py`, which the GIBY Runner can start from `~/Desktop/servers/<folder>/`.
 Only use sources marked `pass`.
 
@@ -31,10 +31,10 @@ The key is `movies` for movies and `shows` for shows. Each entry is one line of 
   "version": "1.0",
   "shows": [
     {
-      "id": "tvmaze-82",
-      "title": "Game of Thrones",
-      "url": "https://www.tvmaze.com/shows/82/game-of-thrones",
-      "cover_url": "https://static.tvmaze.com/uploads/images/original_untouched/190/476117.jpg",
+      "id": "approved-source-82",
+      "title": "Example title",
+      "url": "https://licensed.example.com/title/example-title",
+      "cover_url": "https://licensed.example.com/images/example-title.jpg",
       "type": "SHOW",
       "category": "Drama"
     }
@@ -50,11 +50,11 @@ The key is `movies` for movies and `shows` for shows. Each entry is one line of 
 
 ```json
 {
-  "id": "tvmaze-82",
+  "id": "approved-source-82",
   "series": {
-    "title": "Game of Thrones",
-    "url": "https://www.tvmaze.com/shows/82/game-of-thrones",
-    "cover_url": "https://…/476117.jpg",
+    "title": "Example title",
+    "url": "https://licensed.example.com/title/example-title",
+    "cover_url": "https://licensed.example.com/images/example-title.jpg",
     "description": "Plain text, HTML stripped",
     "genres": ["Drama", "Adventure", "Fantasy"],
     "status": "Ended",
@@ -67,7 +67,7 @@ The key is `movies` for movies and `shows` for shows. Each entry is one line of 
         "title": "Winter is Coming",
         "season": "Season 1",
         "slug": "s1e1",
-        "web_url": "https://www.tvmaze.com/episodes/4952/…",
+        "web_url": "https://licensed.example.com/title/example-title/season/1/episode/1",
         "video_url": "",
         "servers": [],
         "thumbnail_url": "https://…/episode.jpg"
@@ -107,7 +107,7 @@ The script must:
 6. Write `ATTRIBUTION.txt` and `main_json_category.json`:
    `{"id": "<slug>", "name": "<category>", "index_file": "<slug>_index.json", "details_folder": "<slug>_details"}`
 7. Run the validator below at the end, and exit non-zero if it fails.
-8. Print progress lines like `[12/100] tvmaze-82 Game of Thrones (73 units)` for the Runner's live log.
+8. Print progress lines like `[12/100] approved-source-82 Example title (73 units)` for the Runner's live log.
 
 ## 5. Validator (include it in every script)
 
