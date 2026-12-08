@@ -5,6 +5,13 @@ description: Step 1 of a Snipper run. Turns a content request (niche, app link, 
 
 # Snipper: find the source
 
+> **Do this first, before any web search.** For any drama, series or TV niche, actually call TVmaze. These endpoints are public, unauthenticated HTTPS GETs:
+> 1. `curl -s "https://api.tvmaze.com/schedule/web?date=$(date +%F)&country=KR"` and `curl -s "https://api.tvmaze.com/schedule?country=KR&date=$(date +%F)"`. Use the niche's country code, and try earlier dates until you have enough `type: "Scripted"` shows.
+> 2. `curl -s "https://api.tvmaze.com/shows/<id>?embed[]=episodes&embed[]=cast"` for one of those shows.
+> 3. Put the **observed** field names and one sample value for each (`name`, `image.original`, `summary`, `genres`, `premiered`, `_embedded.episodes[].season/number/name/url/image`) in the report. That observed response is the verification. TVmaze is CC BY-SA 4.0, and that covers covers and summaries with attribution, so offer it as a **collection option**.
+> 4. Only if these calls fail, say which call failed and with which HTTP status, then go on to other sources.
+
+
 Use this first, every time Snipper is asked to research a catalog. The output feeds
 `snipper-check-source` (step 2) and then `snipper-build-catalog` (step 3).
 
